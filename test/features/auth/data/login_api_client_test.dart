@@ -39,16 +39,16 @@ void main() {
     expect(request.header('content-type'), contains('application/json'));
     expect(response.status, isTrue);
     expect(response.code, 200);
-    expect(response.data?.accessToken, 'access-token');
-    expect(response.data?.refreshToken, 'refresh-token');
-    expect(response.data?.toDomain().role, 'DRIVER');
+    expect(response.data.accessToken, 'access-token');
+    expect(response.data.refreshToken, 'refresh-token');
+    expect(response.data.toDomain().role, 'DRIVER');
   });
 
   test('login parsing reads data.token from the documented envelope', () {
     final response = LoginResponse.fromJson(_loginBody());
 
-    expect(response.data?.accessToken, 'access-token');
-    expect(response.data?.refreshToken, 'refresh-token');
+    expect(response.data.accessToken, 'access-token');
+    expect(response.data.refreshToken, 'refresh-token');
   });
 
   test('HTTP 200 with status false and null data does not throw', () async {

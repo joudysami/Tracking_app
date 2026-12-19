@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -31,15 +31,25 @@ class ApplyPage extends StatelessWidget {
           );
         }
       },
-      child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          centerTitle: false,
-          titleSpacing: 16.w,
-          title: Text(LocaleKeys.applyTitle.tr()),
-        ),
-        body: const ApplyBody(),
-      ),
+     child: Scaffold(
+  appBar: AppBar(
+    centerTitle: false,
+    leadingWidth: 48.w,
+    titleSpacing: 8.w,
+    leading: IconButton(
+      icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+      onPressed: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppRoutes.login);
+        }
+      },
+    ),
+    title: Text(LocaleKeys.applyTitle.tr()),
+  ),
+  body: const ApplyBody(),
+),
     );
   }
 }

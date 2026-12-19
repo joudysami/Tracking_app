@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -25,8 +25,8 @@ class FakeLocationTrackingViewModel extends Cubit<LocationTrackingState>
   final List<LocationTrackingEvent> dispatchedEvents = [];
 
   FakeLocationTrackingViewModel([
-    LocationTrackingState initialState = const LocationTrackingState(),
-  ]) : super(initialState);
+    super.initialState = const LocationTrackingState(),
+  ]);
 
   @override
   Future<void> doEvent(LocationTrackingEvent event) async {
@@ -86,6 +86,29 @@ void main() {
       },
     );
   }
+
+  testWidgets('follows the latest driver location on the map', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(500, 1200));
+
+    await tester.pumpWidget(buildTestWidget(viewModelOverride: fakeViewModel));
+    await tester.pump();
+
+    final location = LocationEntity(
+      lat: 31.2,
+      lng: 30.1,
+      recordedAt: DateTime.utc(2026, 12, 5),
+    );
+    fakeViewModel.emitState(LocationTrackingState(currentLocation: location));
+    await tester.pump();
+
+    final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+    expect(map.mapController!.camera.center.latitude, location.lat);
+    expect(map.mapController!.camera.center.longitude, location.lng);
+
+    await tester.binding.setSurfaceSize(null);
+  });
 
   testWidgets(
     'Verify OrderMapPage shows map, route, party cards, and dispatches LocationTrackingStarted',

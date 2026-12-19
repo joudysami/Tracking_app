@@ -6,7 +6,6 @@ import 'package:tracking_app/core/base/base_response.dart';
 import 'package:tracking_app/core/network/safe_call.dart';
 import 'package:tracking_app/core/services/location_service.dart';
 import 'package:tracking_app/features/location_tracking/data/data_sources/location_remote_data_source.dart';
-import 'package:tracking_app/features/location_tracking/data/models/location_report_request_model.dart';
 import 'package:tracking_app/features/location_tracking/data/models/location_report_response_model.dart';
 import 'package:tracking_app/features/location_tracking/data/repos/location_repo_impl.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_entity.dart';

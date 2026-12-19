@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:tracking_app/core/localization/local_key.dart';
@@ -102,17 +102,55 @@ class _OrderMapPageState extends State<OrderMapPage> {
             SafeArea(
               child: Padding(
                 padding: EdgeInsets.all(16.w),
-                child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: CircleAvatar(
-                    radius: 18.r,
-                    backgroundColor: colors.pink,
-                    child: Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 16.sp,
-                      color: colors.white,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: CircleAvatar(
+                        radius: 18.r,
+                        backgroundColor: colors.pink,
+                        child: Icon(
+                          Icons.arrow_back_ios_new,
+                          size: 16.sp,
+                          color: colors.white,
+                        ),
+                      ),
                     ),
-                  ),
+                    BlocSelector<
+                      LocationTrackingViewModel,
+                      LocationTrackingState,
+                      bool
+                    >(
+                      selector: (state) => state.isRouteLoading,
+                      builder: (context, isRouteLoading) {
+                        if (!isRouteLoading) {
+                          return const SizedBox.shrink();
+                        }
+
+                        return Container(
+                          width: 36.r,
+                          height: 36.r,
+                          padding: EdgeInsets.all(8.r),
+                          decoration: BoxDecoration(
+                            color: colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: colors.shadow.withValues(alpha: 0.15),
+                                blurRadius: 8.r,
+                                offset: Offset(0, 2.h),
+                              ),
+                            ],
+                          ),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: colors.pink,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -10,5 +10,6 @@ class LocationReportEntity extends Equatable {
   final DateTime recordedAt;
   final List<String> updatedOrderIds;
   final bool broadcast;
+  @override
   get props => [recordedAt, updatedOrderIds, broadcast];
 }

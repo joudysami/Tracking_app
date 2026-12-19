@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tracking_app/core/theme/app_color.dart';
 
 class ProfileAppBar extends StatelessWidget implements PreferredSizeWidget {

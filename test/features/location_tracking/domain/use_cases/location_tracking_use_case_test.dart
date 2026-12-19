@@ -3,10 +3,14 @@ import 'package:geolocator/geolocator.dart';
 import 'package:tracking_app/core/base/base_response.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_entity.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_report_entity.dart';
+import 'package:tracking_app/features/location_tracking/domain/entities/route_entity.dart'; // DEMO - remove after demo
 import 'package:tracking_app/features/location_tracking/domain/repos/location_repo.dart';
 import 'package:tracking_app/features/location_tracking/domain/use_cases/location_tracking_use_case.dart';
 
 class FakeLocationRepo implements LocationRepo {
+  @override // DEMO - remove after demo
+  void setDemoRoutePoints(List<RoutePointEntity> _) {} // DEMO - remove after demo
+
   Stream<LocationEntity>? positionStream;
   int getPositionStreamCallCount = 0;
 

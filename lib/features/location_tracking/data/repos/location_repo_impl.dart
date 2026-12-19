@@ -57,14 +57,35 @@ class LocationRepoImpl implements LocationRepo {
 
   @override
   Stream<LocationEntity> getPositionStream() {
-    return _locationService.getPositionStream().map(
-      (point) => LocationEntity(
+    return _locationService.getPositionStream().map((point) {
+      final location = LocationEntity(
         lat: point.latitude,
         lng: point.longitude,
         recordedAt: DateTime.now(),
-      ),
-    );
+      );
+      print('LOC repo lat=${location.lat}, lng=${location.lng}');
+      return location;
+    });
   }
+
+  @override // DEMO - remove after demo
+  // DEMO - remove after demo
+  void setDemoRoutePoints(List<RoutePointEntity> points) {
+    // DEMO - remove after demo
+    _locationService.setDemoRoutePoints(
+      // DEMO - remove after demo
+      points // DEMO - remove after demo
+          .map(
+            // DEMO - remove after demo
+            (point) => GeoPoint(
+              // DEMO - remove after demo
+              latitude: point.latitude, // DEMO - remove after demo
+              longitude: point.longitude, // DEMO - remove after demo
+            ), // DEMO - remove after demo
+          ) // DEMO - remove after demo
+          .toList(), // DEMO - remove after demo
+    ); // DEMO - remove after demo
+  } // DEMO - remove after demo
 
   @override
   Future<BaseResponse<GeoPoint>> getCurrentPosition() {

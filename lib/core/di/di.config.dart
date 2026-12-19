@@ -319,16 +319,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i98.GetOrdersCountUseCase>(
       () => _i98.GetOrdersCountUseCase(gh<_i527.OrderRepo>()),
     );
-    gh.factory<_i783.LocationTrackingViewModel>(
-      () => _i783.LocationTrackingViewModel(
-        gh<_i258.LocationTrackingUseCase>(),
-        gh<_i553.CheckAndRequestLocationPermissionUseCase>(),
-        gh<_i521.IsLocationServiceEnabledUseCase>(),
-        gh<_i536.OpenAppSettingsUseCase>(),
-        gh<_i528.OpenLocationSettingsUseCase>(),
-        gh<_i221.GetRouteUseCase>(),
-      ),
-    );
     gh.factory<_i280.HomeRepo>(
       () => _i1024.HomeRepoImpl(
         gh<_i68.HomeRemoteDataSource>(),
@@ -398,11 +388,30 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i571.UpdateOrderStatusUseCase>(
       () => _i571.UpdateOrderStatusUseCase(gh<_i989.OrderRepo>()),
     );
+    gh.factory<_i783.LocationTrackingViewModel>(
+      () => _i783.LocationTrackingViewModel(
+        gh<_i258.LocationTrackingUseCase>(),
+        gh<_i541.LocationReportingUseCase>(),
+        gh<_i553.CheckAndRequestLocationPermissionUseCase>(),
+        gh<_i521.IsLocationServiceEnabledUseCase>(),
+        gh<_i536.OpenAppSettingsUseCase>(),
+        gh<_i528.OpenLocationSettingsUseCase>(),
+        gh<_i221.GetRouteUseCase>(),
+      ),
+    );
     gh.factory<_i678.ApplyViewModel>(
       () => _i678.ApplyViewModel(
         gh<_i743.ApplyUseCase>(),
         gh<_i311.GetVehicleTypesUseCase>(),
         gh<_i644.ImagePickerService>(),
+      ),
+    );
+    gh.factory<_i124.OrderViewModel>(
+      () => _i124.OrderViewModel(
+        updateOrderStatusUseCase: gh<_i571.UpdateOrderStatusUseCase>(),
+        confirmDeliveryUseCase: gh<_i690.ConfirmDeliveryUseCase>(),
+        getAssignedOrderUseCase: gh<_i858.GetAssignedOrderUseCase>(),
+        locationTrackingViewModel: gh<_i783.LocationTrackingViewModel>(),
       ),
     );
     gh.factory<_i360.EditVehicleViewModel>(
@@ -418,19 +427,6 @@ extension GetItInjectableX on _i174.GetIt {
         getAvailableOrdersUseCase: gh<_i264.GetAvailableOrdersUseCase>(),
         claimOrderUseCase: gh<_i610.ClaimOrderUseCase>(),
         getAssignedOrderUseCase: gh<_i858.GetAssignedOrderUseCase>(),
-      ),
-    );
-    gh.factory<_i124.OrderViewModel>(
-      () => _i124.OrderViewModel(
-        updateOrderStatusUseCase: gh<_i571.UpdateOrderStatusUseCase>(),
-        confirmDeliveryUseCase: gh<_i690.ConfirmDeliveryUseCase>(),
-        getAssignedOrderUseCase: gh<_i858.GetAssignedOrderUseCase>(),
-        isLocationServiceEnabledUseCase:
-            gh<_i521.IsLocationServiceEnabledUseCase>(),
-        checkAndRequestPermissionUseCase:
-            gh<_i553.CheckAndRequestLocationPermissionUseCase>(),
-        locationReportingUseCase: gh<_i541.LocationReportingUseCase>(),
-        locationTrackingUseCase: gh<_i258.LocationTrackingUseCase>(),
       ),
     );
     return this;

@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,8 +24,7 @@ import 'package:tracking_app/features/auth/presentation/apply/view/page/success_
 class FakeApplyViewModel extends Cubit<ApplyState> implements ApplyViewModel {
   final List<ApplyEvent> dispatchedEvents = [];
 
-  FakeApplyViewModel([ApplyState initialState = const ApplyState()])
-    : super(initialState);
+  FakeApplyViewModel([super.initialState = const ApplyState()]);
 
   @override
   Future<void> doEvent(ApplyEvent event) async {

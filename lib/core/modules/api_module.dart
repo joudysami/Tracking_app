@@ -5,7 +5,6 @@ import 'package:tracking_app/features/order/data/api/order_api_client.dart';
 import 'package:tracking_app/features/profile/api/profile_api_client.dart';
 
 import '../../features/auth/api/auth_api_client.dart';
-import '../../features/profile/api/profile_api_client.dart';
 import '../../features/location_tracking/api/location_api_client.dart';
 import '../../features/location_tracking/api/routing_api_client.dart';
 

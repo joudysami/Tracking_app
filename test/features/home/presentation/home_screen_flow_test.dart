@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tracking_app/features/home/domain/entity/avaliable_order_entity.dart';
@@ -34,7 +34,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     gate.complete();
-    await loading;
+    loading;
     await tester.pumpAndSettle();
 
     expect(find.text('Store a'), findsOneWidget);
@@ -45,7 +45,7 @@ void main() {
     final repo = _FakeOrderRepo()..pages.add([]);
     final cubit = _cubit(repo);
     addTearDown(cubit.close);
-    await cubit.doEvent(const GetAvailableOrdersEvent());
+    cubit.doEvent(const GetAvailableOrdersEvent());
 
     await tester.pumpWidget(_app(cubit));
     await tester.pumpAndSettle();
@@ -59,7 +59,7 @@ void main() {
       ..pages.add([_order('a')]);
     final cubit = _cubit(repo);
     addTearDown(cubit.close);
-    await cubit.doEvent(const GetAvailableOrdersEvent());
+    cubit.doEvent(const GetAvailableOrdersEvent());
 
     await tester.pumpWidget(_app(cubit));
     await tester.pumpAndSettle();
@@ -80,7 +80,7 @@ void main() {
       ..pages.add([_order('a'), _order('b')]);
     final cubit = _cubit(repo);
     addTearDown(cubit.close);
-    await cubit.doEvent(const GetAvailableOrdersEvent());
+    cubit.doEvent(const GetAvailableOrdersEvent());
 
     await tester.pumpWidget(_app(cubit));
     await tester.pumpAndSettle();
@@ -99,7 +99,7 @@ void main() {
       ..claimDelay = gate.future;
     final cubit = _cubit(repo);
     addTearDown(cubit.close);
-    await cubit.doEvent(const GetAvailableOrdersEvent());
+    cubit.doEvent(const GetAvailableOrdersEvent());
 
     await tester.pumpWidget(_app(cubit));
     await tester.pumpAndSettle();
@@ -116,7 +116,7 @@ void main() {
     await tester.tap(find.byType(AcceptButton).at(1));
     await tester.pump();
     gate.complete();
-    await claim;
+    claim;
     await tester.pump();
 
     expect(repo.claimedIds, ['a']);
@@ -130,16 +130,16 @@ void main() {
       ..pages.add([_order('b')]);
     final cubit = _cubit(repo);
     addTearDown(cubit.close);
-    await cubit.doEvent(const GetAvailableOrdersEvent());
+    cubit.doEvent(const GetAvailableOrdersEvent());
 
     await tester.pumpWidget(_app(cubit));
     await tester.pumpAndSettle();
 
-    await cubit.doEvent(const ClaimOrderEvent(orderId: 'a'));
+    cubit.doEvent(const ClaimOrderEvent(orderId: 'a'));
     await tester.pump();
     expect(find.byType(SnackBar), findsOneWidget);
 
-    await cubit.doEvent(const GetAvailableOrdersEvent());
+    cubit.doEvent(const GetAvailableOrdersEvent());
     await tester.pump();
 
     expect(find.byType(SnackBar), findsOneWidget);
@@ -155,17 +155,17 @@ void main() {
       ..claimFailure = Exception('claim failed');
     final cubit = _cubit(repo);
     addTearDown(cubit.close);
-    await cubit.doEvent(const GetAvailableOrdersEvent());
+    cubit.doEvent(const GetAvailableOrdersEvent());
 
     await tester.pumpWidget(_app(cubit));
     await tester.pumpAndSettle();
 
-    await cubit.doEvent(const ClaimOrderEvent(orderId: 'a'));
+    cubit.doEvent(const ClaimOrderEvent(orderId: 'a'));
     await tester.pump();
     expect(find.byType(SnackBar), findsOneWidget);
     expect(find.textContaining('claim failed'), findsOneWidget);
 
-    await cubit.doEvent(const GetAvailableOrdersEvent());
+    cubit.doEvent(const GetAvailableOrdersEvent());
     await tester.pump();
 
     expect(find.byType(SnackBar), findsOneWidget);

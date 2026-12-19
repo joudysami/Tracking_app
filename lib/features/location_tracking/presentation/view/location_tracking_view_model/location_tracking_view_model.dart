@@ -6,10 +6,12 @@ import 'package:injectable/injectable.dart';
 import 'package:tracking_app/core/base/base_response.dart';
 import 'package:tracking_app/core/domain/entities/location_permission_status.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_entity.dart';
+import 'package:tracking_app/features/location_tracking/domain/entities/location_report_entity.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/route_entity.dart';
 import 'package:tracking_app/features/location_tracking/domain/use_cases/check_and_request_location_permission_use_case.dart';
 import 'package:tracking_app/features/location_tracking/domain/use_cases/get_route_use_case.dart';
 import 'package:tracking_app/features/location_tracking/domain/use_cases/is_location_service_enabled_use_case.dart';
+import 'package:tracking_app/features/location_tracking/domain/use_cases/location_reporting_use_case.dart';
 import 'package:tracking_app/features/location_tracking/domain/use_cases/location_tracking_use_case.dart';
 import 'package:tracking_app/features/location_tracking/domain/use_cases/open_app_settings_use_case.dart';
 import 'package:tracking_app/features/location_tracking/domain/use_cases/open_location_settings_use_case.dart';
@@ -22,24 +24,29 @@ import 'location_tracking_state.dart';
 class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
   LocationTrackingViewModel(
     this._locationTrackingUseCase,
+    this._locationReportingUseCase,
     this._checkAndRequestPermissionUseCase,
     this._isLocationServiceEnabledUseCase,
     this._openAppSettingsUseCase,
-    this._openLocationSettingsUseCase,
+    this._openLocationSettingsUseCase, [
     this._getRouteUseCase,
-  ) : super(const LocationTrackingState());
+  ]) : super(const LocationTrackingState());
 
   final LocationTrackingUseCase _locationTrackingUseCase;
+  final LocationReportingUseCase _locationReportingUseCase;
   final CheckAndRequestLocationPermissionUseCase
   _checkAndRequestPermissionUseCase;
   final IsLocationServiceEnabledUseCase _isLocationServiceEnabledUseCase;
   final OpenAppSettingsUseCase _openAppSettingsUseCase;
   final OpenLocationSettingsUseCase _openLocationSettingsUseCase;
-  final GetRouteUseCase _getRouteUseCase;
+  final GetRouteUseCase? _getRouteUseCase;
 
   StreamSubscription<LocationEntity>? _locationSubscription;
 
   bool _isStarting = false;
+  bool _isReportingEnabled = false;
+  bool _isReportInFlight = false;
+  LocationEntity? _pendingReportLocation;
 
   double? _destinationLatitude;
   double? _destinationLongitude;
@@ -57,6 +64,14 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
 
       case LocationTrackingStopped():
         await _stopTracking();
+
+      case LocationReportingStarted():
+        _isReportingEnabled = true;
+        _reportPendingLocation();
+
+      case LocationReportingStopped():
+        _isReportingEnabled = false;
+        _pendingReportLocation = null;
 
       case RouteRequested():
         _destinationLatitude = event.endLatitude;
@@ -109,7 +124,13 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
     emit(state.copyWith(isRouteLoading: true, error: null));
 
     try {
-      final response = await _getRouteUseCase(
+      final getRouteUseCase = _getRouteUseCase;
+      if (getRouteUseCase == null) {
+        emit(state.copyWith(error: LocationTrackingError.routeLoadFailed));
+        return;
+      }
+
+      final response = await getRouteUseCase(
         startLatitude: startLatitude,
         startLongitude: startLongitude,
         endLatitude: endLatitude,
@@ -131,6 +152,11 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
           // Save the origin only after successfully receiving a route.
           _lastRouteStartLatitude = startLatitude;
           _lastRouteStartLongitude = startLongitude;
+          final demoRoutePoints = data.points; // DEMO - remove after demo
+          _locationTrackingUseCase.setDemoRoutePoints(
+            // DEMO - remove after demo
+            demoRoutePoints, // DEMO - remove after demo
+          ); // DEMO - remove after demo
 
           emit(state.copyWith(routePoints: data.points, error: null));
       }
@@ -159,11 +185,13 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
 
       switch (serviceResponse) {
         case ErrorResponse<bool>():
+          print('LOC permission=not checked serviceEnabled=error');
           emit(state.copyWith(error: LocationTrackingError.serviceCheckFailed));
           return;
 
         case SuccessResponse<bool>(:final data):
           if (data != true) {
+            print('LOC permission=not checked serviceEnabled=$data');
             emit(state.copyWith(shouldShowLocationSettingsDialog: true));
             return;
           }
@@ -173,12 +201,15 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
 
       switch (permissionResponse) {
         case ErrorResponse<LocationPermissionStatus>():
+          print('LOC permission=error serviceEnabled=true');
           emit(
             state.copyWith(error: LocationTrackingError.permissionCheckFailed),
           );
           return;
 
         case SuccessResponse<LocationPermissionStatus>(:final data):
+          print('LOC permission=$data serviceEnabled=true');
+
           if (data == null) {
             emit(
               state.copyWith(
@@ -211,6 +242,7 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
       (location) {
         if (isClosed) return;
 
+        print('LOC viewmodel lat=${location.lat}, lng=${location.lng}');
         emit(
           state.copyWith(
             isTracking: true,
@@ -218,6 +250,8 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
             error: null,
           ),
         );
+
+        _queueLocationReport(location);
 
         final destinationLatitude = _destinationLatitude;
         final destinationLongitude = _destinationLongitude;
@@ -253,6 +287,42 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
         emit(state.copyWith(isTracking: false));
       },
     );
+    print('LOC tracking started');
+  }
+
+  void _queueLocationReport(LocationEntity location) {
+    if (!_isReportingEnabled) return;
+
+    _pendingReportLocation = location;
+    _reportPendingLocation();
+  }
+
+  void _reportPendingLocation() {
+    if (isClosed || !_isReportingEnabled || _isReportInFlight) return;
+
+    final location = _pendingReportLocation;
+    if (location == null) return;
+
+    _pendingReportLocation = null;
+    _isReportInFlight = true;
+    unawaited(_sendLocationReport(location));
+  }
+
+  Future<void> _sendLocationReport(LocationEntity location) async {
+    try {
+      final response = await _locationReportingUseCase(location);
+
+      if (!isClosed && response is ErrorResponse<LocationReportEntity>) {
+        emit(state.copyWith(error: LocationTrackingError.reportFailed));
+      }
+    } catch (_) {
+      if (!isClosed) {
+        emit(state.copyWith(error: LocationTrackingError.reportFailed));
+      }
+    } finally {
+      _isReportInFlight = false;
+      _reportPendingLocation();
+    }
   }
 
   Future<void> _openAppSettings() async {
@@ -288,7 +358,14 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
   }
 
   Future<void> _stopTracking() async {
-    await _locationSubscription?.cancel();
+    _isReportingEnabled = false;
+    _pendingReportLocation = null;
+
+    final locationSubscription = _locationSubscription;
+    await locationSubscription?.cancel();
+    if (locationSubscription != null) {
+      print('LOC tracking cancelled');
+    }
     _locationSubscription = null;
 
     if (isClosed) return;
@@ -298,7 +375,13 @@ class LocationTrackingViewModel extends Cubit<LocationTrackingState> {
 
   @override
   Future<void> close() async {
-    await _locationSubscription?.cancel();
+    _isReportingEnabled = false;
+    _pendingReportLocation = null;
+    final locationSubscription = _locationSubscription;
+    await locationSubscription?.cancel();
+    if (locationSubscription != null) {
+      print('LOC tracking cancelled');
+    }
     _locationSubscription = null;
 
     await super.close();

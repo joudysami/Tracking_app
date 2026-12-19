@@ -2,6 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tracking_app/core/base/base_response.dart';
 import 'package:tracking_app/core/error/app_error.dart';
 import 'package:tracking_app/features/home/domain/entity/avaliable_order_entity.dart';
+import 'package:tracking_app/features/home/domain/entity/claim_order_entity.dart';
+import 'package:tracking_app/features/home/domain/entity/pagenation_entity.dart';
+import 'package:tracking_app/features/home/domain/repo/home_repo.dart';
+import 'package:tracking_app/features/home/domain/use_case/get_assigned_order_usecase.dart';
 import 'package:tracking_app/features/order/domain/enitiy/confirm_delivery_entity.dart';
 import 'package:tracking_app/features/order/domain/enitiy/order_details_entity.dart';
 import 'package:tracking_app/features/order/domain/repo/order_repo.dart';
@@ -69,19 +73,50 @@ class FakeOrderRepo implements OrderRepo {
   }
 }
 
+class FakeHomeRepo implements HomeRepo {
+  @override
+  Future<
+    BaseResponse<
+      ({List<AvailableOrderEntity> orders, PaginationEntity pagination})
+    >
+  >
+  getAvailableOrders({required int page, required int pageSize}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<ClaimedOrderEntity>> claimOrder({
+    required String orderId,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<ClaimedOrderEntity?>> getAssignedOrder() async {
+    return const SuccessResponse(null);
+  }
+}
+
+class FakeAssignedOrderUseCase extends GetAssignedOrderUseCase {
+  FakeAssignedOrderUseCase() : super(FakeHomeRepo());
+}
+
 void main() {
   late FakeOrderRepo fakeRepo;
   late UpdateOrderStatusUseCase updateUseCase;
   late ConfirmDeliveryUseCase confirmUseCase;
+  late GetAssignedOrderUseCase getAssignedOrderUseCase;
   late OrderViewModel viewModel;
 
   setUp(() {
     fakeRepo = FakeOrderRepo();
     updateUseCase = UpdateOrderStatusUseCase(fakeRepo);
     confirmUseCase = ConfirmDeliveryUseCase(fakeRepo);
+    getAssignedOrderUseCase = FakeAssignedOrderUseCase();
     viewModel = OrderViewModel(
       updateOrderStatusUseCase: updateUseCase,
       confirmDeliveryUseCase: confirmUseCase,
+      getAssignedOrderUseCase: getAssignedOrderUseCase,
     );
   });
 
@@ -109,31 +144,28 @@ void main() {
     expect(viewModel.state.order?.items.length, 2);
   });
 
-  test(
-    'advances status from accepted to picked on AdvanceOrderStepEvent',
-    () async {
-      final available = AvailableOrderEntity(
-        orderId: '123456',
-        customerName: 'Nour mohamed',
-        customerAddress: '20th st, Sheikh Zayed, Giza',
-        storeId: 'store-1',
-        storeName: 'Flowery store',
-        storeAddress: '20th st, Sheikh Zayed, Giza',
-        totalAmount: 3000,
-        status: 'accepted',
-        createdAt: DateTime(2024, 9, 3, 11),
-      );
+  test('advances status from accepted to picked', () async {
+    final available = AvailableOrderEntity(
+      orderId: '123456',
+      customerName: 'Nour mohamed',
+      customerAddress: '20th st, Sheikh Zayed, Giza',
+      storeId: 'store-1',
+      storeName: 'Flowery store',
+      storeAddress: '20th st, Sheikh Zayed, Giza',
+      totalAmount: 3000,
+      status: 'accepted',
+      createdAt: DateTime(2024, 9, 3, 11),
+    );
 
-      viewModel.doEvent(InitializeOrderEvent(available));
-      viewModel.doEvent(const AdvanceOrderStepEvent());
-      await pumpEventQueue();
+    viewModel.doEvent(InitializeOrderEvent(available));
+    viewModel.doEvent(const NextStatus());
+    await pumpEventQueue();
 
-      expect(fakeRepo.lastUpdatedOrderId, '123456');
-      expect(fakeRepo.lastUpdatedStatus, 'picked');
-      expect(viewModel.state.order?.status, 'picked');
-      expect(viewModel.state.updateStatusState.isLoading, isFalse);
-    },
-  );
+    expect(fakeRepo.lastUpdatedOrderId, '123456');
+    expect(fakeRepo.lastUpdatedStatus, 'PICKED_UP');
+    expect(viewModel.state.order?.status, 'PICKED_UP');
+    expect(viewModel.state.updateStatusState.isLoading, isFalse);
+  });
 
   test('calls confirmDelivery when order reaches arrived status', () async {
     final available = AvailableOrderEntity(
@@ -149,7 +181,7 @@ void main() {
     );
 
     viewModel.doEvent(InitializeOrderEvent(available));
-    viewModel.doEvent(const AdvanceOrderStepEvent());
+    viewModel.doEvent(const ConfirmOrderDeliveryEvent(orderId: '123456'));
     await pumpEventQueue();
 
     expect(fakeRepo.lastConfirmedOrderId, '123456');
@@ -172,7 +204,7 @@ void main() {
     );
 
     viewModel.doEvent(InitializeOrderEvent(available));
-    viewModel.doEvent(const AdvanceOrderStepEvent());
+    viewModel.doEvent(const NextStatus());
     await pumpEventQueue();
 
     expect(

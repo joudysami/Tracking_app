@@ -1,19 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:tracking_app/core/base/base_response.dart';
+import 'package:tracking_app/core/domain/entities/geo_point.dart';
+import 'package:tracking_app/core/domain/entities/location_permission_status.dart';
 import 'package:tracking_app/core/error/app_error.dart';
+import 'package:tracking_app/core/services/distance_service.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_entity.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_report_entity.dart';
+import 'package:tracking_app/features/location_tracking/domain/entities/route_entity.dart';
 import 'package:tracking_app/features/location_tracking/domain/repos/location_repo.dart';
 import 'package:tracking_app/features/location_tracking/domain/use_cases/location_reporting_use_case.dart';
 
 class FakeLocationRepo implements LocationRepo {
-  BaseResponse<LocationReportEntity>? reportLocationResponse;
+  @override // DEMO - remove after demo
+  void setDemoRoutePoints(List<RoutePointEntity> _) {} // DEMO - remove after demo
+
+  late BaseResponse<LocationReportEntity> reportLocationResponse;
   LocationEntity? capturedLocation;
   int reportLocationCallCount = 0;
 
   @override
-  Future<BaseResponse<LocationReportEntity>?> reportLocation(
+  Future<BaseResponse<LocationReportEntity>> reportLocation(
     LocationEntity location,
   ) async {
     reportLocationCallCount++;
@@ -22,17 +28,17 @@ class FakeLocationRepo implements LocationRepo {
   }
 
   @override
-  Future<BaseResponse<LocationPermission>> checkAndRequestPermission() {
+  Future<BaseResponse<LocationPermissionStatus>> checkAndRequestPermission() {
     throw UnimplementedError();
   }
 
   @override
-  Future<BaseResponse<LocationPermission>> checkPermission() {
+  Future<BaseResponse<LocationPermissionStatus>> checkPermission() {
     throw UnimplementedError();
   }
 
   @override
-  Future<BaseResponse<Position>> getCurrentPosition() {
+  Future<BaseResponse<GeoPoint>> getCurrentPosition() {
     throw UnimplementedError();
   }
 
@@ -57,7 +63,22 @@ class FakeLocationRepo implements LocationRepo {
   }
 
   @override
-  Future<BaseResponse<LocationPermission>> requestPermission() {
+  Future<BaseResponse<LocationPermissionStatus>> requestPermission() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<GeoPoint?>> getLastKnownPosition() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<RouteEntity>> getRoute({
+    required double startLatitude,
+    required double startLongitude,
+    required double endLatitude,
+    required double endLongitude,
+  }) {
     throw UnimplementedError();
   }
 }
@@ -74,7 +95,7 @@ void main() {
 
   setUp(() {
     fakeRepo = FakeLocationRepo();
-    useCase = LocationReportingUseCase(fakeRepo);
+    useCase = LocationReportingUseCase(fakeRepo, DistanceService());
   });
 
   group('LocationReportingUseCase', () {
@@ -109,9 +130,22 @@ void main() {
     });
 
     test('returns null when repo reportLocation throttles', () async {
-      fakeRepo.reportLocationResponse = null;
+      fakeRepo.reportLocationResponse = SuccessResponse(
+        LocationReportEntity(
+          recordedAt: tLocation.recordedAt,
+          updatedOrderIds: const [],
+          broadcast: false,
+        ),
+      );
 
-      final result = await useCase(tLocation);
+      await useCase(tLocation);
+      final result = await useCase(
+        LocationEntity(
+          lat: tLocation.lat,
+          lng: tLocation.lng,
+          recordedAt: tLocation.recordedAt.add(const Duration(seconds: 1)),
+        ),
+      );
 
       expect(result, isNull);
       expect(fakeRepo.reportLocationCallCount, 1);

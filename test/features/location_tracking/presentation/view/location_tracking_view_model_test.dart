@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:tracking_app/core/base/base_response.dart';
+import 'package:tracking_app/core/domain/entities/location_permission_status.dart';
 import 'package:tracking_app/core/error/app_error.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_entity.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_report_entity.dart';
@@ -32,8 +32,10 @@ import 'location_tracking_view_model_test.mocks.dart';
 ])
 void main() {
   provideDummy<BaseResponse<bool>>(const SuccessResponse<bool>(true));
-  provideDummy<BaseResponse<LocationPermission>>(
-    const SuccessResponse<LocationPermission>(LocationPermission.whileInUse),
+  provideDummy<BaseResponse<LocationPermissionStatus>>(
+    const SuccessResponse<LocationPermissionStatus>(
+      LocationPermissionStatus.whileInUse,
+    ),
   );
   provideDummy<BaseResponse<LocationReportEntity>?>(null);
 
@@ -207,7 +209,7 @@ void main() {
           mockIsLocationServiceEnabledUseCase(),
         ).thenAnswer((_) async => const SuccessResponse(true));
         when(mockCheckAndRequestPermissionUseCase()).thenAnswer(
-          (_) async => const SuccessResponse<LocationPermission>(null),
+          (_) async => const SuccessResponse<LocationPermissionStatus>(null),
         );
         return viewModel;
       },
@@ -245,7 +247,8 @@ void main() {
           mockIsLocationServiceEnabledUseCase(),
         ).thenAnswer((_) async => const SuccessResponse(true));
         when(mockCheckAndRequestPermissionUseCase()).thenAnswer(
-          (_) async => const SuccessResponse(LocationPermission.deniedForever),
+          (_) async =>
+              const SuccessResponse(LocationPermissionStatus.deniedForever),
         );
         return viewModel;
       },
@@ -283,7 +286,7 @@ void main() {
           mockIsLocationServiceEnabledUseCase(),
         ).thenAnswer((_) async => const SuccessResponse(true));
         when(mockCheckAndRequestPermissionUseCase()).thenAnswer(
-          (_) async => const SuccessResponse(LocationPermission.denied),
+          (_) async => const SuccessResponse(LocationPermissionStatus.denied),
         );
         return viewModel;
       },
@@ -321,7 +324,8 @@ void main() {
           mockIsLocationServiceEnabledUseCase(),
         ).thenAnswer((_) async => const SuccessResponse(true));
         when(mockCheckAndRequestPermissionUseCase()).thenAnswer(
-          (_) async => const SuccessResponse(LocationPermission.whileInUse),
+          (_) async =>
+              const SuccessResponse(LocationPermissionStatus.whileInUse),
         );
         when(
           mockLocationTrackingUseCase(),
@@ -333,6 +337,7 @@ void main() {
       },
       act: (vm) async {
         await vm.doEvent(LocationTrackingStarted());
+        await vm.doEvent(LocationReportingStarted());
         locationStreamController.add(tLocation);
       },
       expect: () => [
@@ -368,7 +373,8 @@ void main() {
           mockIsLocationServiceEnabledUseCase(),
         ).thenAnswer((_) async => const SuccessResponse(true));
         when(mockCheckAndRequestPermissionUseCase()).thenAnswer(
-          (_) async => const SuccessResponse(LocationPermission.whileInUse),
+          (_) async =>
+              const SuccessResponse(LocationPermissionStatus.whileInUse),
         );
         when(
           mockLocationTrackingUseCase(),
@@ -381,6 +387,7 @@ void main() {
       },
       act: (vm) async {
         await vm.doEvent(LocationTrackingStarted());
+        await vm.doEvent(LocationReportingStarted());
         locationStreamController.add(tLocation);
       },
       expect: () => [
@@ -420,7 +427,8 @@ void main() {
           mockIsLocationServiceEnabledUseCase(),
         ).thenAnswer((_) async => const SuccessResponse(true));
         when(mockCheckAndRequestPermissionUseCase()).thenAnswer(
-          (_) async => const SuccessResponse(LocationPermission.whileInUse),
+          (_) async =>
+              const SuccessResponse(LocationPermissionStatus.whileInUse),
         );
         when(
           mockLocationTrackingUseCase(),

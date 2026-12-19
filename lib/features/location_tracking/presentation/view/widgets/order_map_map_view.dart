@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -32,6 +32,16 @@ class OrderMapMapView extends StatefulWidget {
 
 class _OrderMapMapViewState extends State<OrderMapMapView> {
   final MapController _mapController = MapController();
+  bool _isMapReady = false;
+
+  void _moveToLocation(LocationEntity? location) {
+    if (!_isMapReady || location == null) return;
+
+    _mapController.move(
+      LatLng(location.lat, location.lng),
+      _mapController.camera.zoom,
+    );
+  }
 
   void _fitRoute(BuildContext context, List<RoutePointEntity> routePoints) {
     final points = [
@@ -69,6 +79,12 @@ class _OrderMapMapViewState extends State<OrderMapMapView> {
       child: FlutterMap(
         mapController: _mapController,
         options: MapOptions(
+          onMapReady: () {
+            _isMapReady = true;
+            _moveToLocation(
+              context.read<LocationTrackingViewModel>().state.currentLocation,
+            );
+          },
           initialCameraFit: CameraFit.bounds(
             bounds: LatLngBounds.fromPoints(cameraPoints),
             padding: EdgeInsets.fromLTRB(
@@ -86,6 +102,13 @@ class _OrderMapMapViewState extends State<OrderMapMapView> {
           TileLayer(
             urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             userAgentPackageName: AppConstants.packageName,
+          ),
+          BlocListener<LocationTrackingViewModel, LocationTrackingState>(
+            listenWhen: (previous, current) =>
+                previous.currentLocation != current.currentLocation,
+            listener: (context, state) =>
+                _moveToLocation(state.currentLocation),
+            child: const SizedBox.shrink(),
           ),
 
           // Rebuild the route layer only when route points change.
@@ -127,6 +150,10 @@ class _OrderMapMapViewState extends State<OrderMapMapView> {
               final driverPoint = currentLocation == null
                   ? widget.initialDriverPoint
                   : LatLng(currentLocation.lat, currentLocation.lng);
+              print(
+                'LOC marker lat=${driverPoint.latitude}, '
+                'lng=${driverPoint.longitude}',
+              );
 
               return MarkerLayer(
                 markers: [
@@ -157,22 +184,6 @@ class _OrderMapMapViewState extends State<OrderMapMapView> {
                     ),
                   ),
                 ],
-              );
-            },
-          ),
-
-          // Rebuild the loading indicator only when its value changes.
-          BlocSelector<LocationTrackingViewModel, LocationTrackingState, bool>(
-            selector: (state) => state.isRouteLoading,
-            builder: (context, isRouteLoading) {
-              if (!isRouteLoading) {
-                return const SizedBox.shrink();
-              }
-
-              return Positioned(
-                top: 60.h,
-                right: 16.w,
-                child: const CircularProgressIndicator(),
               );
             },
           ),

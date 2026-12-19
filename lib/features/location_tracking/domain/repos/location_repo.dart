@@ -17,6 +17,10 @@ abstract interface class LocationRepo {
   Future<BaseResponse<bool>> openAppSettings();
 
   Stream<LocationEntity> getPositionStream();
+  // DEMO - remove after demo
+  void setDemoRoutePoints(
+    List<RoutePointEntity> points, // DEMO - remove after demo
+  ); // DEMO - remove after demo
   Future<BaseResponse<GeoPoint>> getCurrentPosition();
   Future<BaseResponse<GeoPoint?>> getLastKnownPosition();
 

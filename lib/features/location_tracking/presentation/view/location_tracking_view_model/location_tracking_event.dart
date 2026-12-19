@@ -4,6 +4,10 @@ class LocationTrackingStarted extends LocationTrackingEvent {}
 
 class LocationTrackingStopped extends LocationTrackingEvent {}
 
+class LocationReportingStarted extends LocationTrackingEvent {}
+
+class LocationReportingStopped extends LocationTrackingEvent {}
+
 class RouteRequested extends LocationTrackingEvent {
   final double startLatitude;
   final double startLongitude;
