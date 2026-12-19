@@ -3,17 +3,33 @@ import 'dart:convert';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tracking_app/core/base/base_response.dart';
 import 'package:tracking_app/core/localization/local_key.dart';
 import 'package:tracking_app/features/home/domain/entity/avaliable_order_entity.dart';
+import 'package:tracking_app/features/home/domain/entity/claim_order_entity.dart';
+import 'package:tracking_app/features/home/domain/entity/pagenation_entity.dart';
+import 'package:tracking_app/features/home/domain/repo/home_repo.dart';
+import 'package:tracking_app/features/home/domain/use_case/get_assigned_order_usecase.dart';
+import 'package:tracking_app/features/order/domain/enitiy/confirm_delivery_entity.dart';
+import 'package:tracking_app/features/order/domain/enitiy/order_details_entity.dart';
+import 'package:tracking_app/features/order/domain/repo/order_repo.dart';
+import 'package:tracking_app/features/order/domain/use_case/confirm_delivery_usecase.dart';
+import 'package:tracking_app/features/order/domain/use_case/order_status_use_case.dart';
 import 'package:tracking_app/features/order/presentation/order_details/view/screen/order_details_screen.dart';
 import 'package:tracking_app/features/order/presentation/order_details/view/widgets/order_progress_bar.dart';
+import 'package:tracking_app/features/order/presentation/view_model/order_event.dart';
+import 'package:tracking_app/features/order/presentation/view_model/order_view_model.dart';
+
+import '../../../../../../support/test_localization.dart';
 
 void main() {
-  setUpAll(() {
-    EasyLocalization.logger.enableBuildModes = [];
+  setUp(() async {
+    await loadEnglishTranslations();
   });
 
   testWidgets('shows the selected order and all sections matching design', (
@@ -104,14 +120,10 @@ void main() {
       const Locale('ar'),
       translations: Translations(Map<String, dynamic>.from(arabic as Map)),
     );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: OrderDetailsScreen(
-          order: _order(status: 'AWAITING_DELIVERY_CONFIRMATION'),
-        ),
-      ),
+    await _pumpDetails(
+      tester,
+      _order(status: 'AWAITING_DELIVERY_CONFIRMATION'),
     );
-    await tester.pump();
 
     expect(find.textContaining('بانتظار تأكيد التسليم'), findsOneWidget);
     expect(
@@ -159,6 +171,74 @@ Future<void> _pumpDetails(
   WidgetTester tester,
   AvailableOrderEntity? order,
 ) async {
-  await tester.pumpWidget(MaterialApp(home: OrderDetailsScreen(order: order)));
+  tester.view.physicalSize = const Size(500, 1800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    ScreenUtilInit(
+      designSize: const Size(375, 812),
+      builder: (_, _) => MaterialApp(
+        home: BlocProvider(
+          create: (_) => _viewModel()..doEvent(InitializeOrderEvent(order)),
+          child: OrderDetailsScreen(order: order),
+        ),
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
+}
+
+OrderViewModel _viewModel() {
+  return OrderViewModel(
+    updateOrderStatusUseCase: UpdateOrderStatusUseCase(const _UnusedOrderRepo()),
+    confirmDeliveryUseCase: ConfirmDeliveryUseCase(const _UnusedOrderRepo()),
+    getAssignedOrderUseCase: GetAssignedOrderUseCase(const _UnusedHomeRepo()),
+  );
+}
+
+class _UnusedHomeRepo implements HomeRepo {
+  const _UnusedHomeRepo();
+
+  @override
+  Future<
+    BaseResponse<
+      ({List<AvailableOrderEntity> orders, PaginationEntity pagination})
+    >
+  >
+  getAvailableOrders({required int page, required int pageSize}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<ClaimedOrderEntity>> claimOrder({
+    required String orderId,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<ClaimedOrderEntity?>> getAssignedOrder() async {
+    return const SuccessResponse(null);
+  }
+}
+
+class _UnusedOrderRepo implements OrderRepo {
+  const _UnusedOrderRepo();
+
+  @override
+  Future<BaseResponse<OrderDetailsEntity>> updateStatus({
+    required String orderId,
+    required String status,
+    required String note,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<ConfirmDeliveryEntity>> confirmDelivery({
+    required String orderId,
+  }) {
+    throw UnimplementedError();
+  }
 }

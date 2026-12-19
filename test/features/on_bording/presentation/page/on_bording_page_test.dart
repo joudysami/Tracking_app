@@ -71,6 +71,7 @@ void main() {
         child: MaterialApp.router(routerConfig: AppRouter.createRouter()),
       ),
     );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text(LocaleKeys.authLogin.tr()));
     await tester.pumpAndSettle();
@@ -88,6 +89,7 @@ void main() {
         child: MaterialApp.router(routerConfig: AppRouter.createRouter()),
       ),
     );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text(LocaleKeys.commonApply.tr()));
     await tester.pumpAndSettle();

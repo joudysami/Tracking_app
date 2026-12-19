@@ -203,7 +203,7 @@ Widget _screen(Widget child) {
         supportedLocales: context.supportedLocales,
         localizationsDelegates: context.localizationDelegates,
         theme: AppTheme(lightThemeColors).themeData,
-        home: child,
+        home: Material(type: MaterialType.transparency, child: child),
       ),
     ),
   );

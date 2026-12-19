@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:tracking_app/core/base/base_response.dart';
+import 'package:tracking_app/core/domain/entities/geo_point.dart';
+import 'package:tracking_app/core/domain/entities/location_permission_status.dart';
 import 'package:tracking_app/core/error/app_error.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_entity.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_report_entity.dart';
@@ -12,27 +13,43 @@ class FakeLocationRepo implements LocationRepo {
   @override // DEMO - remove after demo
   void setDemoRoutePoints(List<RoutePointEntity> _) {} // DEMO - remove after demo
 
-  BaseResponse<LocationPermission>? checkAndRequestPermissionResponse;
+  BaseResponse<LocationPermissionStatus>? checkAndRequestPermissionResponse;
   int checkAndRequestPermissionCallCount = 0;
 
   @override
-  Future<BaseResponse<LocationPermission>> checkAndRequestPermission() async {
+  Future<BaseResponse<LocationPermissionStatus>>
+  checkAndRequestPermission() async {
     checkAndRequestPermissionCallCount++;
     return checkAndRequestPermissionResponse!;
   }
 
   @override
-  Future<BaseResponse<LocationPermission>> checkPermission() {
+  Future<BaseResponse<LocationPermissionStatus>> checkPermission() {
     throw UnimplementedError();
   }
 
   @override
-  Future<BaseResponse<Position>> getCurrentPosition() {
+  Future<BaseResponse<GeoPoint>> getCurrentPosition() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<GeoPoint?>> getLastKnownPosition() {
     throw UnimplementedError();
   }
 
   @override
   Stream<LocationEntity> getPositionStream() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<RouteEntity>> getRoute({
+    required double startLatitude,
+    required double startLongitude,
+    required double endLatitude,
+    required double endLongitude,
+  }) {
     throw UnimplementedError();
   }
 
@@ -52,14 +69,14 @@ class FakeLocationRepo implements LocationRepo {
   }
 
   @override
-  Future<BaseResponse<LocationReportEntity>?> reportLocation(
+  Future<BaseResponse<LocationReportEntity>> reportLocation(
     LocationEntity location,
   ) {
     throw UnimplementedError();
   }
 
   @override
-  Future<BaseResponse<LocationPermission>> requestPermission() {
+  Future<BaseResponse<LocationPermissionStatus>> requestPermission() {
     throw UnimplementedError();
   }
 }
@@ -75,8 +92,8 @@ void main() {
 
   group('CheckAndRequestLocationPermissionUseCase', () {
     test('delegates to the repo and returns the same response', () async {
-      const expectedResponse = SuccessResponse<LocationPermission>(
-        LocationPermission.whileInUse,
+      const expectedResponse = SuccessResponse<LocationPermissionStatus>(
+        LocationPermissionStatus.whileInUse,
       );
       fakeRepo.checkAndRequestPermissionResponse = expectedResponse;
 
@@ -87,7 +104,7 @@ void main() {
     });
 
     test('passes an ErrorResponse through unchanged', () async {
-      final expectedResponse = ErrorResponse<LocationPermission>(
+      final expectedResponse = ErrorResponse<LocationPermissionStatus>(
         appError: BadResponseError('Permission request failed'),
       );
       fakeRepo.checkAndRequestPermissionResponse = expectedResponse;
@@ -99,8 +116,8 @@ void main() {
     });
 
     test('increments call counter when invoked', () async {
-      const expectedResponse = SuccessResponse<LocationPermission>(
-        LocationPermission.always,
+      const expectedResponse = SuccessResponse<LocationPermissionStatus>(
+        LocationPermissionStatus.always,
       );
       fakeRepo.checkAndRequestPermissionResponse = expectedResponse;
 

@@ -6,16 +6,18 @@ void main() {
   group('completedOrderProgressSegments', () {
     test('maps known progress statuses onto segments', () {
       expect(completedOrderProgressSegments('Accepted'), 1);
+      expect(completedOrderProgressSegments('PLACED'), 1);
+      expect(completedOrderProgressSegments('preparing'), 1);
       expect(completedOrderProgressSegments('picked'), 2);
       expect(completedOrderProgressSegments('PICKED_UP'), 2);
       expect(completedOrderProgressSegments('Out for delivery'), 3);
       expect(completedOrderProgressSegments('OUT_FOR_DELIVERY'), 3);
       expect(
-        completedOrderProgressSegments('AWAITING_DELIVERY_CONFIRMATION'),
-        3,
+        completedOrderProgressSegments('arrived'),
+        4,
       );
       expect(
-        completedOrderProgressSegments('arrived'),
+        completedOrderProgressSegments('AWAITING_DELIVERY_CONFIRMATION'),
         orderProgressSegmentCount,
       );
       expect(
@@ -28,7 +30,6 @@ void main() {
       expect(completedOrderProgressSegments(''), 0);
       expect(completedOrderProgressSegments('available'), 0);
       expect(completedOrderProgressSegments('pending'), 0);
-      expect(completedOrderProgressSegments('PLACED'), 0);
       expect(completedOrderProgressSegments('cancelled'), 0);
     });
   });

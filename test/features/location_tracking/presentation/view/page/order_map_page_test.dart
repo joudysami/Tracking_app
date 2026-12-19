@@ -117,6 +117,7 @@ void main() {
 
       await tester.pumpWidget(buildTestWidget());
       await tester.pump();
+      await tester.pump();
 
       expect(find.byType(OrderMapPage), findsOneWidget);
       expect(find.byType(FlutterMap), findsOneWidget);

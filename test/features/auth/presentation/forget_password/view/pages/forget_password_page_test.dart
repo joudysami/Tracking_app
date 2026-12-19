@@ -20,6 +20,7 @@ import 'package:tracking_app/features/auth/presentation/forget_password/view/wid
 import 'package:tracking_app/features/auth/presentation/forget_password/view/widgets/reset_password_step_view.dart';
 import 'package:tracking_app/features/auth/presentation/forget_password/view_model/forget_password_view_model.dart';
 
+import '../../../../../../support/pinput_test_support.dart';
 import '../forget_password_test_helpers.dart';
 import '../forget_password_test_helpers.mocks.dart';
 
@@ -101,7 +102,12 @@ void main() {
 
     await tester.pumpWidget(
       withScreenUtil(
-        (theme) => MaterialApp.router(theme: theme, routerConfig: router),
+        (theme) => MaterialApp.router(
+          theme: theme,
+          routerConfig: router,
+          builder: (context, child) =>
+              withLegacyMaterialForPinput(child ?? const SizedBox.shrink()),
+        ),
       ),
     );
     await tester.pump();

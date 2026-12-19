@@ -6,17 +6,19 @@ part 'login_response.g.dart';
 @JsonSerializable()
 class LoginResponse {
   @JsonKey(name: 'status')
-  final bool isSuccess;
+  final bool status;
 
   @JsonKey(name: 'code')
-  final int statusCode;
+  final int code;
 
   final String message;
-  final LoginData data;
+
+  @JsonKey(fromJson: loginDataFromJson)
+  final LoginData? data;
 
   const LoginResponse({
-    required this.isSuccess,
-    required this.statusCode,
+    required this.status,
+    required this.code,
     required this.message,
     required this.data,
   });
@@ -29,10 +31,11 @@ class LoginResponse {
 
 @JsonSerializable()
 class LoginData {
+  @JsonKey(fromJson: loginUserFromJson)
   final LoginUser? user;
 
   @JsonKey(name: 'token')
-  final String token;
+  final String accessToken;
 
   final String refreshToken;
 
@@ -41,14 +44,14 @@ class LoginData {
 
   const LoginData({
     this.user,
-    required this.token,
+    required this.accessToken,
     required this.refreshToken,
     required this.accessTokenExpiresAt,
   });
 
   LoginEntity toDomain() {
     return LoginEntity(
-      accessToken: token,
+      accessToken: accessToken,
       refreshToken: refreshToken,
       role: user?.roles.isNotEmpty == true ? user!.roles.first : '',
     );
@@ -62,8 +65,13 @@ class LoginData {
 
 @JsonSerializable()
 class LoginUser {
+  @JsonKey(defaultValue: '')
   final String id;
+
+  @JsonKey(defaultValue: '')
   final String email;
+
+  @JsonKey(defaultValue: <String>[])
   final List<String> roles;
 
   @JsonKey(name: 'name', defaultValue: '')
@@ -82,25 +90,45 @@ class LoginUser {
   Map<String, dynamic> toJson() => _$LoginUserToJson(this);
 }
 
-LoginData loginDataFromJson(dynamic raw) {
-  if (raw is Map<String, dynamic>) {
-    return LoginData.fromJson(raw);
-  }
+/// Parses the login `data` payload defensively: a missing, malformed or
+/// token-less payload means there is no session to restore.
+LoginData? loginDataFromJson(dynamic raw) {
+  try {
+    final Map<String, dynamic> map;
 
-  if (raw is List && raw.isNotEmpty && raw.first is Map<String, dynamic>) {
-    return LoginData.fromJson(raw.first as Map<String, dynamic>);
-  }
+    if (raw is Map<String, dynamic>) {
+      map = raw;
+    } else if (raw is Map) {
+      map = Map<String, dynamic>.from(raw);
+    } else if (raw is List && raw.isNotEmpty && raw.first is Map) {
+      map = Map<String, dynamic>.from(raw.first as Map);
+    } else {
+      return null;
+    }
 
-  throw const FormatException('Login response data is not valid.');
+    final data = LoginData.fromJson(map);
+    if (data.accessToken.isEmpty || data.refreshToken.isEmpty) return null;
+    return data;
+  } catch (_) {
+    return null;
+  }
 }
 
 LoginUser? loginUserFromJson(dynamic raw) {
-  if (raw is Map<String, dynamic>) {
-    return LoginUser.fromJson(raw);
-  }
+  try {
+    if (raw is Map<String, dynamic>) {
+      return LoginUser.fromJson(raw);
+    }
 
-  if (raw is List && raw.isNotEmpty && raw.first is Map<String, dynamic>) {
-    return LoginUser.fromJson(raw.first as Map<String, dynamic>);
+    if (raw is Map) {
+      return LoginUser.fromJson(Map<String, dynamic>.from(raw));
+    }
+
+    if (raw is List && raw.isNotEmpty && raw.first is Map) {
+      return LoginUser.fromJson(Map<String, dynamic>.from(raw.first as Map));
+    }
+  } catch (_) {
+    return null;
   }
 
   return null;

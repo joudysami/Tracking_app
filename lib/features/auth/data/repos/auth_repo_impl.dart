@@ -110,12 +110,28 @@ class AuthRepoImpl implements AuthRepo {
     return safeCall.safeApiCall(() async {
       final response = await remoteDataSource.login(request);
 
+      if (!response.status) {
+        throw ApiException(
+          message: response.message.isEmpty
+              ? 'Something went wrong.'
+              : response.message,
+          statusCode: response.code,
+        );
+      }
+
+      final data = response.data;
+      if (data == null ||
+          data.accessToken.isEmpty ||
+          data.refreshToken.isEmpty) {
+        throw ApiException(message: 'The login response is invalid.');
+      }
+
       await tokenStorage.saveTokens(
-        accessToken: response.data.token,
-        refreshToken: response.data.refreshToken,
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
       );
 
-      return response.data.toDomain();
+      return data.toDomain();
     });
   }
 

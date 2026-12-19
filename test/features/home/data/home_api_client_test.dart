@@ -35,12 +35,13 @@ void main() {
     expect(request.header('Authorization'), 'Bearer access-token');
     expect(response.status, isTrue);
     expect(response.code, 200);
-    expect(response.data.single.orderId, 'order-1');
-    expect(response.data.single.status, 'Placed');
-    expect(response.data.single.storeName, isEmpty);
-    expect(response.data.single.totalAmount, 70);
-    expect(response.pagination.pageSize, 20);
-    expect(response.pagination.hasNextPage, isFalse);
+    final order = response.data!.single;
+    expect(order.orderId, 'order-1');
+    expect(order.status, 'Placed');
+    expect(order.storeName, isEmpty);
+    expect(order.totalAmount, 70);
+    expect(response.pagination!.pageSize, 20);
+    expect(response.pagination!.hasNextPage, isFalse);
   });
 
   test(
@@ -91,7 +92,7 @@ void main() {
     );
   });
 
-  test('rejects an available-orders payload that drops pagination', () async {
+  test('tolerates an available-orders payload that drops pagination', () async {
     final dio = recordingDio(
       baseUrl: baseUrl,
       calls: [],
@@ -105,10 +106,12 @@ void main() {
       },
     );
 
-    expect(
-      () => HomeApiClient(dio).getAvailableOrders(page: 1, pageSize: 20),
-      throwsA(isA<TypeError>()),
-    );
+    final response = await HomeApiClient(
+      dio,
+    ).getAvailableOrders(page: 1, pageSize: 20);
+
+    expect(response.pagination, isNull);
+    expect(response.data, isEmpty);
   });
 }
 

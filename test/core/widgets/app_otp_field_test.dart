@@ -6,6 +6,8 @@ import 'package:tracking_app/core/theme/app_color.dart';
 import 'package:tracking_app/core/theme/app_theme.dart';
 import 'package:tracking_app/core/widgets/app_otp_field.dart';
 
+import '../../support/pinput_test_support.dart';
+
 void main() {
   Future<void> pump(WidgetTester tester, AppOtpField field) async {
     await tester.pumpWidget(
@@ -13,7 +15,11 @@ void main() {
         designSize: const Size(375, 812),
         builder: (_, _) => MaterialApp(
           theme: AppTheme(LightThemeColor()).themeData,
-          home: Scaffold(body: Center(child: field)),
+          home: Scaffold(
+            body: Center(
+              child: withLegacyMaterialForPinput(field),
+            ),
+          ),
         ),
       ),
     );

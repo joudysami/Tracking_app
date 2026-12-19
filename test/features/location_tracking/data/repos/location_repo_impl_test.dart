@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:tracking_app/core/base/base_response.dart';
+import 'package:tracking_app/core/domain/entities/geo_point.dart';
+import 'package:tracking_app/core/domain/entities/location_permission_status.dart';
 import 'package:tracking_app/core/network/safe_call.dart';
 import 'package:tracking_app/core/services/location_service.dart';
 import 'package:tracking_app/features/location_tracking/data/data_sources/location_remote_data_source.dart';
@@ -22,20 +23,6 @@ void main() {
       broadcast: false,
     ),
   );
-  provideDummy<Position>(
-    Position(
-      longitude: 0.0,
-      latitude: 0.0,
-      timestamp: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-      accuracy: 0.0,
-      altitude: 0.0,
-      altitudeAccuracy: 0.0,
-      heading: 0.0,
-      headingAccuracy: 0.0,
-      speed: 0.0,
-      speedAccuracy: 0.0,
-    ),
-  );
 
   late MockLocationRemoteDataSource mockRemoteDataSource;
   late MockLocationService mockLocationService;
@@ -48,18 +35,7 @@ void main() {
     lng: 31.2357,
     recordedAt: tRecordedAt,
   );
-  final tPosition = Position(
-    longitude: 31.2357,
-    latitude: 30.0444,
-    timestamp: tRecordedAt,
-    accuracy: 5.0,
-    altitude: 10.0,
-    altitudeAccuracy: 1.0,
-    heading: 90.0,
-    headingAccuracy: 1.0,
-    speed: 15.0,
-    speedAccuracy: 0.5,
-  );
+  final tGeoPoint = const GeoPoint(latitude: 30.0444, longitude: 31.2357);
   final tReportResponseModel = LocationReportResponseModel(
     recordedAt: tRecordedAt,
     updatedOrderIds: const ['order_1', 'order_2'],
@@ -108,17 +84,18 @@ void main() {
 
   group('LocationRepoImpl - checkPermission', () {
     test(
-      'returns SuccessResponse with LocationPermission when check succeeds',
+      'returns SuccessResponse with LocationPermissionStatus when check succeeds',
       () async {
         when(
           mockLocationService.checkPermission(),
-        ).thenAnswer((_) async => LocationPermission.whileInUse);
+        ).thenAnswer((_) async => LocationPermissionStatus.whileInUse);
 
         final result = await repo.checkPermission();
 
-        expect(result, isA<SuccessResponse<LocationPermission>>());
-        final successResponse = result as SuccessResponse<LocationPermission>;
-        expect(successResponse.data, LocationPermission.whileInUse);
+        expect(result, isA<SuccessResponse<LocationPermissionStatus>>());
+        final successResponse =
+            result as SuccessResponse<LocationPermissionStatus>;
+        expect(successResponse.data, LocationPermissionStatus.whileInUse);
         verify(mockLocationService.checkPermission()).called(1);
       },
     );
@@ -132,7 +109,7 @@ void main() {
 
         final result = await repo.checkPermission();
 
-        expect(result, isA<ErrorResponse<LocationPermission>>());
+        expect(result, isA<ErrorResponse<LocationPermissionStatus>>());
         verify(mockLocationService.checkPermission()).called(1);
       },
     );
@@ -140,17 +117,18 @@ void main() {
 
   group('LocationRepoImpl - requestPermission', () {
     test(
-      'returns SuccessResponse with LocationPermission when request succeeds',
+      'returns SuccessResponse with LocationPermissionStatus when request succeeds',
       () async {
         when(
           mockLocationService.requestPermission(),
-        ).thenAnswer((_) async => LocationPermission.always);
+        ).thenAnswer((_) async => LocationPermissionStatus.always);
 
         final result = await repo.requestPermission();
 
-        expect(result, isA<SuccessResponse<LocationPermission>>());
-        final successResponse = result as SuccessResponse<LocationPermission>;
-        expect(successResponse.data, LocationPermission.always);
+        expect(result, isA<SuccessResponse<LocationPermissionStatus>>());
+        final successResponse =
+            result as SuccessResponse<LocationPermissionStatus>;
+        expect(successResponse.data, LocationPermissionStatus.always);
         verify(mockLocationService.requestPermission()).called(1);
       },
     );
@@ -164,7 +142,7 @@ void main() {
 
         final result = await repo.requestPermission();
 
-        expect(result, isA<ErrorResponse<LocationPermission>>());
+        expect(result, isA<ErrorResponse<LocationPermissionStatus>>());
         verify(mockLocationService.requestPermission()).called(1);
       },
     );
@@ -235,16 +213,16 @@ void main() {
   });
 
   group('LocationRepoImpl - getCurrentPosition', () {
-    test('returns SuccessResponse with Position on success', () async {
+    test('returns SuccessResponse with GeoPoint on success', () async {
       when(
         mockLocationService.getCurrentPosition(),
-      ).thenAnswer((_) async => tPosition);
+      ).thenAnswer((_) async => tGeoPoint);
 
       final result = await repo.getCurrentPosition();
 
-      expect(result, isA<SuccessResponse<Position>>());
-      final successResponse = result as SuccessResponse<Position>;
-      expect(successResponse.data, tPosition);
+      expect(result, isA<SuccessResponse<GeoPoint>>());
+      final successResponse = result as SuccessResponse<GeoPoint>;
+      expect(successResponse.data, same(tGeoPoint));
       verify(mockLocationService.getCurrentPosition()).called(1);
     });
 
@@ -257,7 +235,7 @@ void main() {
 
         final result = await repo.getCurrentPosition();
 
-        expect(result, isA<ErrorResponse<Position>>());
+        expect(result, isA<ErrorResponse<GeoPoint>>());
         verify(mockLocationService.getCurrentPosition()).called(1);
       },
     );
@@ -265,19 +243,18 @@ void main() {
 
   group('LocationRepoImpl - getPositionStream', () {
     test(
-      'maps Position stream from service to LocationEntity stream',
+      'maps GeoPoint stream from service to LocationEntity stream',
       () async {
         when(
           mockLocationService.getPositionStream(),
-        ).thenAnswer((_) => Stream.fromIterable([tPosition]));
+        ).thenAnswer((_) => Stream.fromIterable([tGeoPoint]));
 
         final stream = repo.getPositionStream();
         final emitted = await stream.first;
 
         expect(emitted, isA<LocationEntity>());
-        expect(emitted.lat, tPosition.latitude);
-        expect(emitted.lng, tPosition.longitude);
-        expect(emitted.recordedAt, tPosition.timestamp);
+        expect(emitted.lat, tGeoPoint.latitude);
+        expect(emitted.lng, tGeoPoint.longitude);
         verify(mockLocationService.getPositionStream()).called(1);
       },
     );
@@ -303,20 +280,18 @@ void main() {
     );
 
     test(
-      'throttles subsequent reportLocation calls within 5 seconds',
+      'delegates every reportLocation call to the remote data source',
       () async {
         when(
           mockRemoteDataSource.reportLocation(any),
         ).thenAnswer((_) async => tReportResponseModel);
 
         final firstResult = await repo.reportLocation(tLocation);
-        expect(firstResult, isA<SuccessResponse<LocationReportEntity>>());
-        verify(mockRemoteDataSource.reportLocation(any)).called(1);
-
-        // Immediate second call should be throttled and return null
         final secondResult = await repo.reportLocation(tLocation);
-        expect(secondResult, isNull);
-        verifyNoMoreInteractions(mockRemoteDataSource);
+
+        expect(firstResult, isA<SuccessResponse<LocationReportEntity>>());
+        expect(secondResult, isA<SuccessResponse<LocationReportEntity>>());
+        verify(mockRemoteDataSource.reportLocation(any)).called(2);
       },
     );
 
@@ -341,13 +316,14 @@ void main() {
       () async {
         when(
           mockLocationService.checkPermission(),
-        ).thenAnswer((_) async => LocationPermission.whileInUse);
+        ).thenAnswer((_) async => LocationPermissionStatus.whileInUse);
 
         final result = await repo.checkAndRequestPermission();
 
-        expect(result, isA<SuccessResponse<LocationPermission>>());
-        final successResponse = result as SuccessResponse<LocationPermission>;
-        expect(successResponse.data, LocationPermission.whileInUse);
+        expect(result, isA<SuccessResponse<LocationPermissionStatus>>());
+        final successResponse =
+            result as SuccessResponse<LocationPermissionStatus>;
+        expect(successResponse.data, LocationPermissionStatus.whileInUse);
         verify(mockLocationService.checkPermission()).called(1);
         verifyNever(mockLocationService.requestPermission());
       },
@@ -356,16 +332,17 @@ void main() {
     test('requests permission when checkPermission returns denied', () async {
       when(
         mockLocationService.checkPermission(),
-      ).thenAnswer((_) async => LocationPermission.denied);
+      ).thenAnswer((_) async => LocationPermissionStatus.denied);
       when(
         mockLocationService.requestPermission(),
-      ).thenAnswer((_) async => LocationPermission.whileInUse);
+      ).thenAnswer((_) async => LocationPermissionStatus.whileInUse);
 
       final result = await repo.checkAndRequestPermission();
 
-      expect(result, isA<SuccessResponse<LocationPermission>>());
-      final successResponse = result as SuccessResponse<LocationPermission>;
-      expect(successResponse.data, LocationPermission.whileInUse);
+      expect(result, isA<SuccessResponse<LocationPermissionStatus>>());
+      final successResponse =
+          result as SuccessResponse<LocationPermissionStatus>;
+      expect(successResponse.data, LocationPermissionStatus.whileInUse);
       verify(mockLocationService.checkPermission()).called(1);
       verify(mockLocationService.requestPermission()).called(1);
     });
@@ -377,7 +354,7 @@ void main() {
 
       final result = await repo.checkAndRequestPermission();
 
-      expect(result, isA<ErrorResponse<LocationPermission>>());
+      expect(result, isA<ErrorResponse<LocationPermissionStatus>>());
       verify(mockLocationService.checkPermission()).called(1);
       verifyNever(mockLocationService.requestPermission());
     });

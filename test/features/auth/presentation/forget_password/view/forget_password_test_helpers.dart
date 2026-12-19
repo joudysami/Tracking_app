@@ -13,6 +13,7 @@ import 'package:tracking_app/features/auth/presentation/forget_password/view_mod
 import 'package:tracking_app/features/auth/presentation/forget_password/view_model/forget_password_state.dart';
 import 'package:tracking_app/features/auth/presentation/forget_password/view_model/forget_password_view_model.dart';
 
+import '../../../../../support/pinput_test_support.dart';
 import 'forget_password_test_helpers.mocks.dart';
 
 /// Records dispatched events instead of running them, and lets tests
@@ -70,7 +71,9 @@ Widget wrapWithApp({required Widget Function() builder}) {
   return withScreenUtil(
     (theme) => MaterialApp(
       theme: theme,
-      home: Scaffold(body: builder()),
+      home: Scaffold(
+        body: withLegacyMaterialForPinput(builder()),
+      ),
     ),
   );
 }

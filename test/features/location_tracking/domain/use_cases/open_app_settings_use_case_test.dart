@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:tracking_app/core/base/base_response.dart';
+import 'package:tracking_app/core/domain/entities/geo_point.dart';
+import 'package:tracking_app/core/domain/entities/location_permission_status.dart';
 import 'package:tracking_app/core/error/app_error.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_entity.dart';
 import 'package:tracking_app/features/location_tracking/domain/entities/location_report_entity.dart';
@@ -22,22 +23,37 @@ class FakeLocationRepo implements LocationRepo {
   }
 
   @override
-  Future<BaseResponse<LocationPermission>> checkAndRequestPermission() {
+  Future<BaseResponse<LocationPermissionStatus>> checkAndRequestPermission() {
     throw UnimplementedError();
   }
 
   @override
-  Future<BaseResponse<LocationPermission>> checkPermission() {
+  Future<BaseResponse<LocationPermissionStatus>> checkPermission() {
     throw UnimplementedError();
   }
 
   @override
-  Future<BaseResponse<Position>> getCurrentPosition() {
+  Future<BaseResponse<GeoPoint>> getCurrentPosition() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<GeoPoint?>> getLastKnownPosition() {
     throw UnimplementedError();
   }
 
   @override
   Stream<LocationEntity> getPositionStream() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<BaseResponse<RouteEntity>> getRoute({
+    required double startLatitude,
+    required double startLongitude,
+    required double endLatitude,
+    required double endLongitude,
+  }) {
     throw UnimplementedError();
   }
 
@@ -52,14 +68,14 @@ class FakeLocationRepo implements LocationRepo {
   }
 
   @override
-  Future<BaseResponse<LocationReportEntity>?> reportLocation(
+  Future<BaseResponse<LocationReportEntity>> reportLocation(
     LocationEntity location,
   ) {
     throw UnimplementedError();
   }
 
   @override
-  Future<BaseResponse<LocationPermission>> requestPermission() {
+  Future<BaseResponse<LocationPermissionStatus>> requestPermission() {
     throw UnimplementedError();
   }
 }
